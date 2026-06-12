@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPG Game</title>
+
+<style>
+body{
+margin:0;
+font-family:Arial;
+color:white;
+background: radial-gradient(circle at top left, #1b1b2a, #0b0b12);
+min-height:100vh;
+overflow-x:hidden;
+}
+
+body::before{
+content:"";
+position:fixed;
+width:300px;height:300px;
+background:#ffcc70;
+filter:blur(140px);
+top:10%;left:10%;
+opacity:0.4;
+z-index:-1;
+}
+
+body::after{
+content:"";
+position:fixed;
+width:300px;height:300px;
+background:#6aa0ff;
+filter:blur(140px);
+bottom:10%;right:10%;
+opacity:0.4;
+z-index:-1;
+}
+
+.card{
+background:rgba(255,255,255,0.08);
+padding:15px;
+margin:10px;
+border-radius:15px;
+backdrop-filter:blur(10px);
+}
+
+.tabs{
+display:flex;
+background:rgba(255,255,255,0.05);
+margin:10px;
+border-radius:10px;
+}
+
+.tabs button{
+flex:1;
+padding:10px;
+border:none;
+background:none;
+color:white;
+cursor:pointer;
+}
+
+.tabs button.active{
+background:#ffcc70;
+color:black;
+border-radius:10px;
+}
+
+.tab{display:none;}
+.tab.active{display:block;}
+
+input{
+width:90%;
+padding:10px;
+margin:5px;
+border:none;
+border-radius:10px;
+background:rgba(255,255,255,0.1);
+color:white;
+}
+
+button{
+cursor:pointer;
+}
+
+.btn{
+background:#ffcc70;
+border:none;
+padding:10px 15px;
+border-radius:10px;
+font-weight:bold;
+margin-top:5px;
+}
+
+.goal{
+display:flex;
+justify-content:space-between;
+padding:10px;
+margin:5px 0;
+background:rgba(255,255,255,0.08);
+border-radius:10px;
+}
+
+.done{opacity:0.5;}
+
+.bar{
+height:15px;
+background:linear-gradient(90deg,#ffcc70,#ff7aa2);
+border-radius:10px;
+width:0%;
+transition:0.5s;
+}
+
+.progress{
+background:rgba(255,255,255,0.1);
+height:15px;
+border-radius:10px;
+overflow:hidden;
+}
+
+.popup{
+position:fixed;
+top:50%;left:50%;
+transform:translate(-50%,-50%);
+background:black;
+padding:20px;
+border-radius:15px;
+color:#ffcc70;
+font-weight:bold;
+animation:pop 1s;
+}
+
+@keyframes pop{
+0%{transform:translate(-50%,-50%) scale(0.3);opacity:0;}
+50%{transform:translate(-50%,-50%) scale(1.2);opacity:1;}
+100%{opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<h2 style="text-align:center;">🎮 RPG GAME</h2>
+
+<div class="tabs">
+<button onclick="tab('home',this)" class="active">Home</button>
+<button onclick="tab('quests',this)">Quests</button>
+<button onclick="tab('shop',this)">Shop</button>
+<button onclick="tab('stats',this)">Stats</button>
+</div>
+
+<!-- HOME -->
+<div id="home" class="tab active">
+<div class="card">
+<input id="name" placeholder="Player Name">
+<button class="btn" onclick="startGame()">Start Game</button>
+</div>
+</div>
+
+<!-- QUESTS -->
+<div id="quests" class="tab">
+<div class="card">
+<input id="qtext" placeholder="Quest">
+<input id="qxp" type="number" placeholder="XP reward">
+<button class="btn" onclick="addQuest()">Add Quest</button>
+
+<div id="qlist"></div>
+</div>
+</div>
+
+<!-- SHOP -->
+<div id="shop" class="tab">
+<div class="card">
+<h3>🏪 Shop</h3>
+<button class="btn" onclick="buyBoost()">XP Boost (50 coins)</button>
+</div>
+</div>
+
+<!-- STATS -->
+<div id="stats" class="tab">
+<div class="card">
+<p>Name: <span id="pname"></span></p>
+<p>Level: <span id="plevel"></span></p>
+<p>XP: <span id="pxp"></span></p>
+<p>Coins: <span id="pcoins"></span></p>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div id="ach"></div>
+</div>
+</div>
+
+<script>
+
+let player={
+name:"",
+xp:0,
+level:1,
+coins:0,
+quests:[],
+achievements:[]
+};
+
+function save(){
+localStorage.setItem("rpg",JSON.stringify(player));
+}
+
+function load(){
+let d=localStorage.getItem("rpg");
+if(d) player=JSON.parse(d);
+}
+
+window.onload=()=>{load();render();};
+
+function tab(id,btn){
+document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("active"));
+
+document.getElementById(id).classList.add("active");
+btn.classList.add("active");
+}
+
+function startGame(){
+player.name=name.value;
+save();
+render();
+}
+
+function addXP(x){
+let old=player.level;
+player.xp+=x;
+player.level=Math.floor(player.xp/100)+1;
+
+if(player.level>old){
+popup("🔥 LEVEL UP!");
+}
+save();
+render();
+}
+
+function popup(txt){
+let d=document.createElement("div");
+d.className="popup";
+d.innerText=txt;
+document.body.appendChild(d);
+setTimeout(()=>d.remove(),1000);
+}
+
+function addQuest(){
+player.quests.push({
+text:qtext.value,
+xp:parseInt(qxp.value),
+done:false
+});
+save();
+render();
+}
+
+function done(i){
+if(!player.quests[i].done){
+player.quests[i].done=true;
+addXP(player.quests[i].xp);
+player.coins+=10;
+
+save();
+render();
+}
+}
+
+function buyBoost(){
+if(player.coins>=50){
+player.coins-=50;
+addXP(50);
+popup("⚡ XP BOOST!");
+save();
+}
+}
+
+function render(){
+
+pname.innerText=player.name||"-";
+plevel.innerText=player.level;
+pxp.innerText=player.xp;
+pcoins.innerText=player.coins;
+
+bar.style.width=(player.xp%100)+"%";
+
+/* quests */
+let q="";
+player.quests.forEach((x,i)=>{
+q+=`
+<div class="goal ${x.done?'done':''}">
+<span>${x.text} (+${x.xp})</span>
+<button onclick="done(${i})">${x.done?'✔':'Done'}</button>
+</div>`;
+});
+qlist.innerHTML=q;
+
+/* achievements */
+let a="";
+if(player.level>=5)a+="🏆 Level 5 reached<br>";
+if(player.coins>=100)a+="💰 Rich Player<br>";
+ach.innerHTML=a;
+}
+</script>
+
+</body>
+</html>
